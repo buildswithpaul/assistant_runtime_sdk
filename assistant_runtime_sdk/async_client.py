@@ -793,6 +793,7 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         self,
         user_id: str,
         server: Optional[str] = None,
+        *,
         cursor: Optional[str] = None,
         query: Optional[str] = None,
         server_name: Optional[str] = None,
@@ -807,6 +808,7 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         self,
         user_id: str,
         uri: str,
+        *,
         server_name: Optional[str] = None,
         server: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:

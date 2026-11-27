@@ -13,6 +13,7 @@ the HMAC signing on this transport.
 """
 
 import asyncio
+import inspect
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -26,6 +27,52 @@ URL = dict(ar_url="https://ar.example.com", tenant_id="t", tenant_secret="s")
 class TestVersion(unittest.TestCase):
     def test_version(self):
         self.assertEqual(assistant_runtime_sdk.__version__, "1.17.0")
+
+
+class TestKeywordOnlyParameters(unittest.TestCase):
+    """Parameters new in 1.17.0 are keyword-only, so their order is not frozen at publish."""
+
+    def _kinds(self, cls, name):
+        return [
+            (p.name, p.kind)
+            for p in inspect.signature(getattr(cls, name)).parameters.values()
+        ]
+
+    def test_signatures(self):
+        positional, keyword = inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY
+        expected = {
+            "list_resources": [
+                ("self", positional), ("user_id", positional), ("server", positional),
+                ("cursor", keyword), ("query", keyword), ("server_name", keyword),
+            ],
+            "read_resource": [
+                ("self", positional), ("user_id", positional), ("uri", positional),
+                ("server_name", keyword), ("server", keyword),
+            ],
+        }
+        for cls in (AssistantRuntimeClient, AsyncAssistantRuntimeClient):
+            for name, kinds in expected.items():
+                with self.subTest(cls=cls.__name__, method=name):
+                    self.assertEqual(self._kinds(cls, name), kinds)
+
+    def test_positional_cursor_raises(self):
+        client = AssistantRuntimeClient(**URL)
+        with patch.object(AssistantRuntimeClient, "_request_get", autospec=True) as m:
+            with self.assertRaises(TypeError):
+                client.list_resources("u@x.com", "GitHub", "c1")
+        m.assert_not_called()
+
+    def test_positional_read_server_name_raises(self):
+        client = AssistantRuntimeClient(**URL)
+        with patch.object(AssistantRuntimeClient, "_request_post_json", autospec=True) as m:
+            with self.assertRaises(TypeError):
+                client.read_resource("u@x.com", "u://1", "GitHub")
+        m.assert_not_called()
+
+    def test_async_positional_cursor_raises(self):
+        client = AsyncAssistantRuntimeClient(**URL)
+        with self.assertRaises(TypeError):
+            client.list_resources("u@x.com", "GitHub", "c1")
 
 
 class TestSyncMethods(unittest.TestCase):

@@ -1088,6 +1088,7 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         self,
         user_id: str,
         server: Optional[str] = None,
+        *,
         cursor: Optional[str] = None,
         query: Optional[str] = None,
         server_name: Optional[str] = None,
@@ -1105,6 +1106,9 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
             cursor: Optional pagination cursor; AR honours it only with a server
             query: Optional search text
             server_name: Optional - filter to one MCP server (documented keyword)
+
+        ``cursor``, ``query`` and ``server_name`` are keyword-only; ``server`` stays
+        positional for callers of the 1.16 signature.
 
         Returns:
             Dict with resources list, servers_queried, and any errors
@@ -1126,6 +1130,7 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         self,
         user_id: str,
         uri: str,
+        *,
         server_name: Optional[str] = None,
         server: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
@@ -1137,6 +1142,8 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
             uri: Resource URI to read
             server_name: Optional server to read from (documented keyword)
             server: Legacy alias of ``server_name``
+
+        ``server_name`` and ``server`` are keyword-only.
 
         Returns:
             Dict with resource content (and mimeType/blob/size for binary)
