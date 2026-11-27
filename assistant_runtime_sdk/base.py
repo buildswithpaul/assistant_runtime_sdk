@@ -480,6 +480,9 @@ class BaseAssistantRuntimeClient:
         user_id: str,
         uri: Optional[str] = None,
         server: Optional[str] = None,
+        cursor: Optional[str] = None,
+        query: Optional[str] = None,
+        server_name: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Prepare parameters for resource requests.
@@ -487,19 +490,32 @@ class BaseAssistantRuntimeClient:
         Args:
             user_id: User identifier (required)
             uri: Optional resource URI (for read_resource)
-            server: Optional server name filter (for list_resources)
+            server: Legacy alias of ``server_name``
+            cursor: Optional pagination cursor (list_resources, with a server)
+            query: Optional search text (list_resources)
+            server_name: Optional server name; sent to AR as ``server``
 
         Returns:
             Parameters dict ready for request
+
+        Raises:
+            ValueError: ``server`` and ``server_name`` both given and different
         """
+        if server and server_name and server != server_name:
+            raise ValueError("Pass either server_name or its alias server, not two different values")
+        target = server_name or server
         params: Dict[str, Any] = {
             "tenant_id": self.tenant_id,
             "user_id": user_id,
         }
         if uri:
             params["uri"] = uri
-        if server:
-            params["server"] = server
+        if target:
+            params["server"] = target
+        if cursor:
+            params["cursor"] = cursor
+        if query:
+            params["query"] = query
         return params
 
     def _log_error(self, message: str, category: str = "AR") -> None:
@@ -1673,6 +1689,23 @@ class BaseAssistantRuntimeClient:
         if blocked_tools is not None:
             params["blocked_tools"] = json.dumps(blocked_tools)
         return "users.set_mcp_server_tools", params
+
+    def _prepare_list_skills(self, user_id: str, server_name: str) -> tuple:
+        return "users.list_skills", {
+            "tenant_id": self.tenant_id,
+            "user_id": user_id,
+            "server_name": server_name,
+        }
+
+    def _prepare_set_skill_visibility(
+        self, user_id: str, server_name: str, blocked_skills: list
+    ) -> tuple:
+        return "users.set_skill_visibility", {
+            "tenant_id": self.tenant_id,
+            "user_id": user_id,
+            "server_name": server_name,
+            "blocked_skills": json.dumps(blocked_skills),
+        }
 
     # -------------------------------------------------------------------------
     # MCP Connect wizard (assistant_runtime.api.mcp_oauth)

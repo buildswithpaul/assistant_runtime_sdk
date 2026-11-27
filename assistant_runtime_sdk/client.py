@@ -1088,6 +1088,9 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         self,
         user_id: str,
         server: Optional[str] = None,
+        cursor: Optional[str] = None,
+        query: Optional[str] = None,
+        server_name: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """
         List available resources (skills/documentation) from user's MCP servers.
@@ -1098,35 +1101,54 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
 
         Args:
             user_id: User identifier (required)
-            server: Optional - filter to specific MCP server
+            server: Legacy alias of ``server_name``
+            cursor: Optional pagination cursor; AR honours it only with a server
+            query: Optional search text
+            server_name: Optional - filter to one MCP server (documented keyword)
 
         Returns:
             Dict with resources list, servers_queried, and any errors
+
+        Raises:
+            ValueError: ``server`` and ``server_name`` both given and different
 
         Example:
             >>> resources = client.list_resources("user@example.com")
             >>> for r in resources.get("resources", []):
             ...     print(f"{r['name']}: {r['uri']}")
         """
-        params = self._prepare_resource_params(user_id, server=server)
+        params = self._prepare_resource_params(
+            user_id, server=server, cursor=cursor, query=query, server_name=server_name
+        )
         return self._request_get("resources.list_resources", params)
 
-    def read_resource(self, user_id: str, uri: str) -> Optional[Dict[str, Any]]:
+    def read_resource(
+        self,
+        user_id: str,
+        uri: str,
+        server_name: Optional[str] = None,
+        server: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
         """
         Read a specific resource's content from user's MCP server.
 
         Args:
             user_id: User identifier (required)
             uri: Resource URI to read
+            server_name: Optional server to read from (documented keyword)
+            server: Legacy alias of ``server_name``
 
         Returns:
-            Dict with resource content
+            Dict with resource content (and mimeType/blob/size for binary)
+
+        Raises:
+            ValueError: ``server`` and ``server_name`` both given and different
 
         Example:
             >>> result = client.read_resource("user@example.com", "fac://tools/create_document")
             >>> print(result.get("content"))
         """
-        params = self._prepare_resource_params(user_id, uri=uri)
+        params = self._prepare_resource_params(user_id, uri=uri, server=server, server_name=server_name)
         return self._request_post_json("resources.read_resource", params)
 
     # =========================================================================
@@ -2201,6 +2223,18 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         endpoint, params = self._prepare_set_mcp_server_tools(
             user_id, server_name, allowed_tools, blocked_tools
         )
+        return self._request_post_form(endpoint, params)
+
+    def list_skills(self, user_id: str, server_name: str) -> Dict[str, Any]:
+        """List the skills one connected server offers, with each skill's blocked state."""
+        endpoint, params = self._prepare_list_skills(user_id, server_name)
+        return self._request_get(endpoint, params)
+
+    def set_skill_visibility(
+        self, user_id: str, server_name: str, blocked_skills: List[str]
+    ) -> Dict[str, Any]:
+        """Replace the list of blocked skill URIs on one server."""
+        endpoint, params = self._prepare_set_skill_visibility(user_id, server_name, blocked_skills)
         return self._request_post_form(endpoint, params)
 
     def begin_mcp_connect(

@@ -793,14 +793,25 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         self,
         user_id: str,
         server: Optional[str] = None,
+        cursor: Optional[str] = None,
+        query: Optional[str] = None,
+        server_name: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         """Async version of AssistantRuntimeClient.list_resources."""
-        params = self._prepare_resource_params(user_id, server=server)
+        params = self._prepare_resource_params(
+            user_id, server=server, cursor=cursor, query=query, server_name=server_name
+        )
         return await self._request_get("resources.list_resources", params)
 
-    async def read_resource(self, user_id: str, uri: str) -> Optional[Dict[str, Any]]:
+    async def read_resource(
+        self,
+        user_id: str,
+        uri: str,
+        server_name: Optional[str] = None,
+        server: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
         """Async version of AssistantRuntimeClient.read_resource."""
-        params = self._prepare_resource_params(user_id, uri=uri)
+        params = self._prepare_resource_params(user_id, uri=uri, server=server, server_name=server_name)
         return await self._request_post_json("resources.read_resource", params)
 
     # =========================================================================
@@ -1457,6 +1468,18 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         endpoint, params = self._prepare_set_mcp_server_tools(
             user_id, server_name, allowed_tools, blocked_tools
         )
+        return await self._request_post_form(endpoint, params)
+
+    async def list_skills(self, user_id: str, server_name: str) -> Dict[str, Any]:
+        """Async version of AssistantRuntimeClient.list_skills."""
+        endpoint, params = self._prepare_list_skills(user_id, server_name)
+        return await self._request_get(endpoint, params)
+
+    async def set_skill_visibility(
+        self, user_id: str, server_name: str, blocked_skills: List[str]
+    ) -> Dict[str, Any]:
+        """Async version of AssistantRuntimeClient.set_skill_visibility."""
+        endpoint, params = self._prepare_set_skill_visibility(user_id, server_name, blocked_skills)
         return await self._request_post_form(endpoint, params)
 
     async def begin_mcp_connect(
