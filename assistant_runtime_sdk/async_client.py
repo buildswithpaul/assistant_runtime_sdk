@@ -385,6 +385,7 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         web_search: Optional[bool] = None,
         thinking_enabled: Optional[bool] = None,
         reasoning_effort: Optional[str] = None,
+        approval_mode: Optional[str] = None,
         confirm_low_balance: Optional[bool] = None,
         low_balance_preview: bool = True,
     ) -> AsyncGenerator[Dict[str, Any], None]:
@@ -397,6 +398,8 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         warning (sent as ``1``; omitted otherwise). ``low_balance_preview`` declares
         that this client can show the low-balance "Send anyway" preview (sent as
         ``1`` by default); pass False only for a client that cannot.
+        ``approval_mode`` is ``"auto"`` when the user has auto-approve mode on, and is
+        sent on the resume of an interrupted turn too; omitted otherwise.
         """
         session = self._ensure_session()
         payload = self._prepare_stream_payload(
@@ -409,6 +412,7 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
             web_search=web_search,
             thinking_enabled=thinking_enabled,
             reasoning_effort=reasoning_effort,
+            approval_mode=approval_mode,
             confirm_low_balance=confirm_low_balance,
             low_balance_preview=low_balance_preview,
         )

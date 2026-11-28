@@ -324,6 +324,7 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         web_search: Optional[bool] = None,
         thinking_enabled: Optional[bool] = None,
         reasoning_effort: Optional[str] = None,
+        approval_mode: Optional[str] = None,
         confirm_low_balance: Optional[bool] = None,
         low_balance_preview: bool = True,
     ) -> Generator[Dict[str, Any], None, None]:
@@ -361,6 +362,11 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
             reasoning_effort: Optional thinking level for this turn — "off", "low", "medium",
                 "high", "xhigh" or "max". Servers that predate it ignore it, so callers
                 should also send thinking_enabled.
+            approval_mode: Optional approval mode for this turn. "auto" when the user has
+                auto-approve mode on: ordinary creates and updates run without an approval
+                card and are listed in the reply. Omitted otherwise. A server that predates
+                it, or has the mode turned off, ignores it and asks as before. Send it on
+                the resume of an interrupted turn too.
             confirm_low_balance: Set True to proceed after the user acknowledged a
                 low-balance warning (sent as ``1``; omitted otherwise)
             low_balance_preview: Declares that this client can show the low-balance
@@ -396,6 +402,7 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
             web_search=web_search,
             thinking_enabled=thinking_enabled,
             reasoning_effort=reasoning_effort,
+            approval_mode=approval_mode,
             confirm_low_balance=confirm_low_balance,
             low_balance_preview=low_balance_preview,
         )
