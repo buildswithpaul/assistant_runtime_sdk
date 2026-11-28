@@ -3,7 +3,7 @@
 # AGPL-3.0 License
 
 """
-Skills and resource search for connected MCP servers (SDK 1.17.0).
+Skills and resource search for connected MCP servers (SDK 1.18.0).
 
 ``list_resources``/``read_resource`` take ``server_name`` as the documented
 keyword and keep ``server`` as an alias; AR's wire parameter stays ``server``.
@@ -26,11 +26,11 @@ URL = dict(ar_url="https://ar.example.com", tenant_id="t", tenant_secret="s")
 
 class TestVersion(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(assistant_runtime_sdk.__version__, "1.17.0")
+        self.assertEqual(assistant_runtime_sdk.__version__, "1.18.0")
 
 
 class TestKeywordOnlyParameters(unittest.TestCase):
-    """Parameters new in 1.17.0 are keyword-only, so their order is not frozen at publish."""
+    """Parameters new in 1.18.0 are keyword-only, so their order is not frozen at publish."""
 
     def _kinds(self, cls, name):
         return [
