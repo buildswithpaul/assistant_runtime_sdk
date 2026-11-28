@@ -1518,6 +1518,25 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         endpoint, params = self._prepare_abandon_mcp_connect(user_id, handle)
         return await self._request_post_form(endpoint, params)
 
+    async def list_connectors(self, user_id: str) -> Dict[str, Any]:
+        """Async version of AssistantRuntimeClient.list_connectors."""
+        endpoint, params = self._prepare_list_connectors(user_id)
+        return await self._request_get(endpoint, params)
+
+    async def begin_connector_connect(
+        self,
+        user_id: str,
+        connector: str,
+        app_keys: List[str],
+        *,
+        api_key: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Async version of AssistantRuntimeClient.begin_connector_connect."""
+        endpoint, params = self._prepare_begin_connector_connect(
+            user_id, connector, app_keys, api_key
+        )
+        return await self._request_post_form(endpoint, params)
+
     async def begin_mcp_reauth(self, server_name: str, user_id: str) -> Dict[str, Any]:
         """Async version of AssistantRuntimeClient.begin_mcp_reauth."""
         endpoint, params = self._prepare_begin_mcp_reauth(user_id, server_name)

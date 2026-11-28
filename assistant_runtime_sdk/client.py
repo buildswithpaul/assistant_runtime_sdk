@@ -2306,6 +2306,33 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         endpoint, params = self._prepare_abandon_mcp_connect(user_id, handle)
         return self._request_post_form(endpoint, params)
 
+    def list_connectors(self, user_id: str) -> Dict[str, Any]:
+        """List the connector catalog available to this tenant.
+
+        Returns ``{"connectors": [...]}``.
+        """
+        endpoint, params = self._prepare_list_connectors(user_id)
+        return self._request_get(endpoint, params)
+
+    def begin_connector_connect(
+        self,
+        user_id: str,
+        connector: str,
+        app_keys: List[str],
+        *,
+        api_key: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Start one sign-in for the chosen apps of a catalog connector.
+
+        Returns the same payload shape as :meth:`begin_mcp_connect`:
+        ``{"handle", "session", "preflight", "authorize_url", "redirect_uri"}``.
+        ``api_key`` is only for ``user_key`` connectors and is keyword-only.
+        """
+        endpoint, params = self._prepare_begin_connector_connect(
+            user_id, connector, app_keys, api_key
+        )
+        return self._request_post_form(endpoint, params)
+
     def begin_mcp_reauth(self, server_name: str, user_id: str) -> Dict[str, Any]:
         """Re-authorize a connection that already exists.
 

@@ -1761,6 +1761,32 @@ class BaseAssistantRuntimeClient:
             "handle": str(handle),
         }
 
+    # -------------------------------------------------------------------------
+    # Connector catalog (assistant_runtime.api.connectors)
+    # -------------------------------------------------------------------------
+
+    def _prepare_list_connectors(self, user_id: str) -> tuple:
+        return "connectors.list_connectors", {
+            "tenant_id": self.tenant_id,
+            "user_id": str(user_id),
+        }
+
+    def _prepare_begin_connector_connect(
+        self, user_id: str, connector: str, app_keys: List[str],
+        api_key: Optional[str] = None,
+    ) -> tuple:
+        params: Dict[str, Any] = {
+            "tenant_id": self.tenant_id,
+            "user_id": str(user_id),
+            "connector": str(connector),
+            "app_keys": json.dumps(app_keys),
+        }
+        # Omitted, not blank: only user_key connectors take a key, and a blank
+        # one would be read as an attempt with an empty key.
+        if api_key:
+            params["api_key"] = str(api_key)
+        return "connectors.begin_connector_connect", params
+
     def _prepare_begin_mcp_reauth(self, user_id: str, server_name: str) -> tuple:
         # No endpoint_url: AR reads it from the row named here, and commit
         # updates that row in place via the session's reauth_target.
