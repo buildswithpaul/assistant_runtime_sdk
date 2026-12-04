@@ -126,6 +126,25 @@ class TestBeginMCPReauthParams(unittest.TestCase):
         )
         self.assertNotIn("endpoint_url", params)
 
+    def test_it_carries_a_pasted_client(self):
+        # The "use your own client" route on a reconnect (1.19.0).
+        _, params = self.client._prepare_begin_mcp_reauth(
+            user_id="u@example.com", server_name="Acme",
+            client_id="pasted-id", client_secret="pasted-secret",
+        )
+        self.assertEqual(params["client_id"], "pasted-id")
+        self.assertEqual(params["client_secret"], "pasted-secret")
+
+    def test_blank_client_values_are_omitted_not_sent_empty(self):
+        # A blank client_id on the wire would make AR treat "" as a pasted client.
+        for client_id, client_secret in ((None, None), ("", ""), ("pasted-id", None)):
+            _, params = self.client._prepare_begin_mcp_reauth(
+                user_id="u@example.com", server_name="Acme",
+                client_id=client_id, client_secret=client_secret,
+            )
+            self.assertEqual("client_id" in params, bool(client_id))
+            self.assertNotIn("client_secret", params)
+
 
 import inspect
 from unittest.mock import patch
@@ -248,6 +267,23 @@ class TestPublicBeginMCPReauth(unittest.TestCase):
         self.assertEqual(params["server_name"], "Acme")
         self.assertEqual(result["handle"], "h-9")
 
+    def test_reauth_forwards_a_pasted_client(self):
+        with patch.object(self.client, "_request_post_form", return_value={}) as mock_post:
+            self.client.begin_mcp_reauth(
+                server_name="Acme", user_id="u@example.com",
+                client_id="pasted-id", client_secret="pasted-secret",
+            )
+        _, params = mock_post.call_args.args
+        self.assertEqual(params["client_id"], "pasted-id")
+        self.assertEqual(params["client_secret"], "pasted-secret")
+
+    def test_reauth_client_parameters_are_keyword_only(self):
+        """New in 1.19.0, so keyword-only: their order is not frozen at publish."""
+        for cls in (AssistantRuntimeClient, AsyncAssistantRuntimeClient):
+            params = inspect.signature(cls.begin_mcp_reauth).parameters
+            kinds = {name: params[name].kind for name in ("client_id", "client_secret")}
+            self.assertEqual(set(kinds.values()), {inspect.Parameter.KEYWORD_ONLY}, cls.__name__)
+
 
 class TestAsyncPublicConnectMethods(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
@@ -306,6 +342,19 @@ class TestAsyncPublicConnectMethods(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(endpoint, "mcp_oauth.begin_mcp_reauth")
         self.assertEqual(params["server_name"], "Acme")
         self.assertEqual(result["handle"], "h-9")
+
+    async def test_reauth_forwards_a_pasted_client(self):
+        async def _ok(*args, **kwargs):
+            return {}
+
+        with patch.object(self.client, "_request_post_form", side_effect=_ok) as mock_post:
+            await self.client.begin_mcp_reauth(
+                server_name="Acme", user_id="u@example.com",
+                client_id="pasted-id", client_secret="pasted-secret",
+            )
+        _, params = mock_post.call_args.args
+        self.assertEqual(params["client_id"], "pasted-id")
+        self.assertEqual(params["client_secret"], "pasted-secret")
 
 
 class TestConnectMethodParity(unittest.TestCase):
