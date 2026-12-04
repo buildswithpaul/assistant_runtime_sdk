@@ -1787,14 +1787,25 @@ class BaseAssistantRuntimeClient:
             params["api_key"] = str(api_key)
         return "connectors.begin_connector_connect", params
 
-    def _prepare_begin_mcp_reauth(self, user_id: str, server_name: str) -> tuple:
+    def _prepare_begin_mcp_reauth(
+        self, user_id: str, server_name: str,
+        client_id: Optional[str] = None,
+        client_secret: Optional[str] = None,
+    ) -> tuple:
         # No endpoint_url: AR reads it from the row named here, and commit
         # updates that row in place via the session's reauth_target.
-        return "mcp_oauth.begin_mcp_reauth", {
+        params: Dict[str, Any] = {
             "tenant_id": self.tenant_id,
             "user_id": str(user_id),
             "server_name": str(server_name),
         }
+        # Omitted, not blank, as in _prepare_begin_mcp_connect: AR would read a
+        # blank client_id as a pasted client.
+        if client_id:
+            params["client_id"] = str(client_id)
+        if client_secret:
+            params["client_secret"] = str(client_secret)
+        return "mcp_oauth.begin_mcp_reauth", params
 
     def _prepare_list_users(
         self, status: Optional[str] = None, limit: int = 50,

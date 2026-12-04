@@ -2333,7 +2333,14 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         )
         return self._request_post_form(endpoint, params)
 
-    def begin_mcp_reauth(self, server_name: str, user_id: str) -> Dict[str, Any]:
+    def begin_mcp_reauth(
+        self,
+        server_name: str,
+        user_id: str,
+        *,
+        client_id: Optional[str] = None,
+        client_secret: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """Re-authorize a connection that already exists.
 
         Returns the same payload shape as :meth:`begin_mcp_connect`. AR opens
@@ -2346,8 +2353,15 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         This is the only correct entry point for reconnecting. Calling
         ``begin_mcp_connect`` and then committing under the existing name takes
         the add path and fails.
+
+        ``client_id`` / ``client_secret`` (1.19.0) are the user's own OAuth
+        client, offered when the payload's ``own_client_allowed`` is true. They
+        win over the connection's stored client and over CIMD, and committing
+        switches the connection to them. Blank values are not sent.
         """
-        endpoint, params = self._prepare_begin_mcp_reauth(user_id, server_name)
+        endpoint, params = self._prepare_begin_mcp_reauth(
+            user_id, server_name, client_id, client_secret
+        )
         return self._request_post_form(endpoint, params)
 
     def list_users(

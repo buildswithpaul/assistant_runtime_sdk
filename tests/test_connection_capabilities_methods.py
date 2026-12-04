@@ -26,7 +26,7 @@ URL = dict(ar_url="https://ar.example.com", tenant_id="t", tenant_secret="s")
 
 class TestVersion(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(assistant_runtime_sdk.__version__, "1.18.0")
+        self.assertEqual(assistant_runtime_sdk.__version__, "1.19.0")
 
 
 class TestKeywordOnlyParameters(unittest.TestCase):

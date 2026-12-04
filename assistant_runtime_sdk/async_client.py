@@ -1537,9 +1537,18 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         )
         return await self._request_post_form(endpoint, params)
 
-    async def begin_mcp_reauth(self, server_name: str, user_id: str) -> Dict[str, Any]:
+    async def begin_mcp_reauth(
+        self,
+        server_name: str,
+        user_id: str,
+        *,
+        client_id: Optional[str] = None,
+        client_secret: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """Async version of AssistantRuntimeClient.begin_mcp_reauth."""
-        endpoint, params = self._prepare_begin_mcp_reauth(user_id, server_name)
+        endpoint, params = self._prepare_begin_mcp_reauth(
+            user_id, server_name, client_id, client_secret
+        )
         return await self._request_post_form(endpoint, params)
 
     async def list_users(
