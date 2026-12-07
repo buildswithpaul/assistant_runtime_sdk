@@ -2021,6 +2021,28 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         endpoint, payload = self._prepare_get_notifications(user_id)
         return await self._request_post_json(endpoint, payload, timeout=timeout)
 
+    async def pending_push(
+        self,
+        report: Optional[Dict[str, Any]] = None,
+        timeout: Optional[float] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Async collect the phone notifications AR has queued for this tenant.
+
+        Args:
+            report: What this site did since the last poll, as
+                ``{"users": {user_id: {"devices", "billing", "news"}},
+                "deliveries": [{"notification", "targeted", "sent", "failed",
+                "skipped_switch", "skipped_cap"}]}``. Omit on a first poll.
+            timeout: Request timeout in seconds; defaults to the client timeout.
+
+        Returns:
+            ``{"notifications": [{"id", "category", "title", "body", "route",
+            "user_ids"}], "admins": [user_id, ...]}``, or ``None`` when AR
+            answers with an empty body.
+        """
+        endpoint, payload = self._prepare_pending_push(report)
+        return await self._request_post_json(endpoint, payload, timeout=timeout)
+
     async def dismiss_notification(
         self,
         notification_id: str,
