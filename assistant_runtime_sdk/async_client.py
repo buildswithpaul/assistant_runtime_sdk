@@ -2021,6 +2021,15 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         endpoint, payload = self._prepare_get_notifications(user_id)
         return await self._request_post_json(endpoint, payload, timeout=timeout)
 
+    async def pending_push(
+        self,
+        report: Optional[Dict[str, Any]] = None,
+        timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Async collect the phone notifications AR has queued for this tenant."""
+        endpoint, payload = self._prepare_pending_push(report)
+        return await self._request_post_json(endpoint, payload, timeout=timeout)
+
     async def dismiss_notification(
         self,
         notification_id: str,

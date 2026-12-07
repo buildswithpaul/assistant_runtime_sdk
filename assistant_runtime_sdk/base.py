@@ -2392,6 +2392,12 @@ class BaseAssistantRuntimeClient:
             "user_id": user_id,
         }
 
+    def _prepare_pending_push(self, report: Optional[Dict[str, Any]] = None) -> tuple:
+        return "push.pending_push", {
+            "tenant_id": self.tenant_id,
+            "report": report or {},
+        }
+
     def _prepare_dismiss_notification(
         self, notification_id: str, user_id: str,
     ) -> tuple:

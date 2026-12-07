@@ -454,6 +454,19 @@ class TestNotifications:
         assert payload["tenant_id"] == client.tenant_id
         assert payload["user_id"] == "u@example.com"
 
+    def test_prepare_pending_push_points_at_push_module(self):
+        client = self._client()
+        report = {"site": "example.local", "queued": 2}
+        endpoint, payload = client._prepare_pending_push(report)
+        assert endpoint == "push.pending_push"
+        assert payload == {"tenant_id": client.tenant_id, "report": report}
+
+    def test_prepare_pending_push_defaults_report_to_empty_dict(self):
+        client = self._client()
+        endpoint, payload = client._prepare_pending_push()
+        assert endpoint == "push.pending_push"
+        assert payload == {"tenant_id": client.tenant_id, "report": {}}
+
     def test_prepare_dismiss_notification_points_at_notifications_module(self):
         client = self._client()
         endpoint, payload = client._prepare_dismiss_notification("NID-1", "u@example.com")
