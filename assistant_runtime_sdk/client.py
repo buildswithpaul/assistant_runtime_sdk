@@ -20,6 +20,7 @@ from .exceptions import (
     ARAuthenticationError,
     ARTimeoutError,
     ARConnectionError,
+    ARError,
 )
 
 
@@ -2213,6 +2214,35 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         """Revoke this site's Flow key. Returns ``{"revoked": <count>}``; 0 when there was none."""
         endpoint, params = self._prepare_revoke_flow_key()
         return self._request_post_form(endpoint, params, api_base=self.platform_api_base)
+
+    def list_connected_apps(self, user_id: str) -> Dict[str, Any]:
+        """The apps a user connected in FAC Chat, with the tools each offers.
+
+        Returns ``{"apps": [{"app", "error", "tools": [{"name", "description",
+        "input_schema", "read_only"}]}]}``; an app that cannot be used now has an
+        ``error`` and no tools. When AR refuses or cannot be reached the result is
+        ``{"apps": [], "error", ...}`` with the markers of _connected_app_failure.
+        """
+        endpoint, payload = self._prepare_list_connected_apps(user_id)
+        try:
+            return self._request_post_json(endpoint, payload)
+        except ARError as e:
+            return {"apps": [], **self._connected_app_failure(e)}
+
+    def call_connected_app(
+        self, user_id: str, app: str, tool: str, arguments: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """Call one tool of a connected app as the user, outside a chat turn.
+
+        Returns ``{"status": "success" | "error", "content": [{"text"}]}``. A
+        refusal or an unreachable AR is an error result carrying the markers of
+        _connected_app_failure; after a timeout the call may still have run.
+        """
+        endpoint, payload = self._prepare_call_connected_app(user_id, app, tool, arguments)
+        try:
+            return self._request_post_json(endpoint, payload, timeout=self.CONNECTED_APP_CALL_TIMEOUT)
+        except ARError as e:
+            return self._connected_app_error_result(e)
 
     def remove_user_mcp_server(self, user_id: str, server_name: str) -> Dict[str, Any]:
         """Remove an MCP server from a user."""

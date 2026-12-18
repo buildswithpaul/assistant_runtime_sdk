@@ -8,6 +8,7 @@ Asynchronous Assistant Runtime client using aiohttp.
 Requires the 'async' extra: pip install assistant_runtime_sdk[async]
 """
 
+import asyncio
 import os
 from typing import AsyncGenerator, List, Optional, Dict, Any
 
@@ -22,6 +23,7 @@ from .exceptions import (
     ARAuthenticationError,
     ARTimeoutError,
     ARConnectionError,
+    ARError,
     ARConfigurationError,
     ARRateLimitError,
 )
@@ -1460,6 +1462,24 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         """Async version of AssistantRuntimeClient.revoke_flow_key."""
         endpoint, params = self._prepare_revoke_flow_key()
         return await self._request_post_form(endpoint, params, api_base=self.platform_api_base)
+
+    async def list_connected_apps(self, user_id: str) -> Dict[str, Any]:
+        """Async version of AssistantRuntimeClient.list_connected_apps."""
+        endpoint, payload = self._prepare_list_connected_apps(user_id)
+        try:
+            return await self._request_post_json(endpoint, payload)
+        except (ARError, asyncio.TimeoutError) as e:
+            return {"apps": [], **self._connected_app_failure(e)}
+
+    async def call_connected_app(
+        self, user_id: str, app: str, tool: str, arguments: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """Async version of AssistantRuntimeClient.call_connected_app."""
+        endpoint, payload = self._prepare_call_connected_app(user_id, app, tool, arguments)
+        try:
+            return await self._request_post_json(endpoint, payload, timeout=self.CONNECTED_APP_CALL_TIMEOUT)
+        except (ARError, asyncio.TimeoutError) as e:
+            return self._connected_app_error_result(e)
 
     async def remove_user_mcp_server(self, user_id: str, server_name: str) -> Dict[str, Any]:
         """Async version of AssistantRuntimeClient.remove_user_mcp_server."""
