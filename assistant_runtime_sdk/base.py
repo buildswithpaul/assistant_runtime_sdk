@@ -115,6 +115,9 @@ class BaseAssistantRuntimeClient:
             ``{ar_url}/api/method/assistant_runtime_marketplace.api``. Pass a full
             URL or just a Frappe dotted module path (e.g.
             ``"assistant_runtime_marketplace.api"``).
+        platform_api_base: Override URL for FAC Cloud platform endpoints (the
+            site's own Flow key). Defaults to
+            ``{ar_url}/api/method/assistant_runtime_platform.api``.
         site_url: This installation's canonical URL (e.g. ``"https://mysite.example.com"``).
             When set, it is automatically injected into every signed payload so that
             AR's ``validate_tenant_signature`` can enforce origin binding (Phase 2).
@@ -132,6 +135,7 @@ class BaseAssistantRuntimeClient:
     DEFAULT_WORKFLOWS_API_MODULE = "assistant_runtime_workflows.api"
     DEFAULT_MARKETPLACE_API_MODULE = "assistant_runtime_marketplace.api"
     DEFAULT_VOICE_API_MODULE = "assistant_runtime.api.voice"
+    DEFAULT_PLATFORM_API_MODULE = "assistant_runtime_platform.api"
     DEFAULT_TIMEOUT = 30.0
     STREAM_CONNECT_TIMEOUT = 10.0
     STREAM_READ_TIMEOUT = 300.0  # 5 minutes for long responses
@@ -149,6 +153,7 @@ class BaseAssistantRuntimeClient:
         marketplace_api_base: Optional[str] = None,
         voice_api_base: Optional[str] = None,
         site_url: Optional[str] = None,
+        platform_api_base: Optional[str] = None,
     ):
         # Validate required parameters
         if not tenant_id:
@@ -169,6 +174,7 @@ class BaseAssistantRuntimeClient:
         self.workflows_api_base = self._resolve_api_base(workflows_api_base, self.DEFAULT_WORKFLOWS_API_MODULE)
         self.marketplace_api_base = self._resolve_api_base(marketplace_api_base, self.DEFAULT_MARKETPLACE_API_MODULE)
         self.voice_api_base = self._resolve_api_base(voice_api_base, self.DEFAULT_VOICE_API_MODULE)
+        self.platform_api_base = self._resolve_api_base(platform_api_base, self.DEFAULT_PLATFORM_API_MODULE)
 
         # Billing availability state — None means unknown (not yet probed)
         self._billing_available: Optional[bool] = None
@@ -1657,6 +1663,12 @@ class BaseAssistantRuntimeClient:
         if refresh_token:
             params["refresh_token"] = refresh_token
         return "users.update_mcp_server_tokens", params
+
+    def _prepare_create_flow_key(self) -> tuple:
+        return "site_keys.create_site_key", {"tenant_id": self.tenant_id}
+
+    def _prepare_revoke_flow_key(self) -> tuple:
+        return "site_keys.revoke_site_keys", {"tenant_id": self.tenant_id}
 
     def _prepare_remove_user_mcp_server(self, user_id: str, server_name: str) -> tuple:
         return "users.remove_user_mcp_server", {

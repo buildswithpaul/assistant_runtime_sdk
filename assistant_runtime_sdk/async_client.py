@@ -54,6 +54,7 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         marketplace_api_base: Optional[str] = None,
         voice_api_base: Optional[str] = None,
         site_url: Optional[str] = None,
+        platform_api_base: Optional[str] = None,
     ):
         """
         Initialize async Assistant Runtime client.
@@ -72,6 +73,7 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
             voice_api_base: Override URL for voice/transcription API endpoints
             site_url: This installation's canonical URL (e.g. ``"https://mysite.example.com"``).
                 Automatically included in signed payloads for origin binding (Phase 2).
+            platform_api_base: Override URL for FAC Cloud platform endpoints
         """
         if aiohttp is None:
             raise ImportError(
@@ -83,6 +85,7 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
             tenant_id, tenant_secret, ar_url, logger, timeout,
             billing_api_base, memory_api_base, workflows_api_base,
             marketplace_api_base, voice_api_base, site_url,
+            platform_api_base,
         )
         self._session = session
         self._owns_session = session is None
@@ -1447,6 +1450,16 @@ class AsyncAssistantRuntimeClient(BaseAssistantRuntimeClient):
         """Async version of AssistantRuntimeClient.update_mcp_server_tokens."""
         endpoint, params = self._prepare_update_mcp_server_tokens(user_id, server_name, access_token, refresh_token, token_expires_in)
         return await self._request_post_form(endpoint, params)
+
+    async def create_flow_key(self) -> Dict[str, Any]:
+        """Async version of AssistantRuntimeClient.create_flow_key."""
+        endpoint, params = self._prepare_create_flow_key()
+        return await self._request_post_form(endpoint, params, api_base=self.platform_api_base)
+
+    async def revoke_flow_key(self) -> Dict[str, Any]:
+        """Async version of AssistantRuntimeClient.revoke_flow_key."""
+        endpoint, params = self._prepare_revoke_flow_key()
+        return await self._request_post_form(endpoint, params, api_base=self.platform_api_base)
 
     async def remove_user_mcp_server(self, user_id: str, server_name: str) -> Dict[str, Any]:
         """Async version of AssistantRuntimeClient.remove_user_mcp_server."""

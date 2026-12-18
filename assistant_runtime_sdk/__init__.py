@@ -53,7 +53,7 @@ Standalone Functions:
 
 """
 
-__version__ = "1.20.0"
+__version__ = "1.21.0"
 __author__ = "Paul Clinton"
 __license__ = "AGPL-3.0"
 

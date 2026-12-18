@@ -2199,6 +2199,21 @@ class AssistantRuntimeClient(BaseAssistantRuntimeClient):
         endpoint, params = self._prepare_update_mcp_server_tokens(user_id, server_name, access_token, refresh_token, token_expires_in)
         return self._request_post_form(endpoint, params)
 
+    def create_flow_key(self) -> Dict[str, Any]:
+        """A new /v1 key for this site's own Flow, billed to this tenant's credits.
+
+        Returns ``key`` (shown this once), ``key_prefix``, ``base_url`` and the
+        ``auto_model`` and ``fast_model`` names. A site holds one such key: asking
+        again revokes the last one.
+        """
+        endpoint, params = self._prepare_create_flow_key()
+        return self._request_post_form(endpoint, params, api_base=self.platform_api_base)
+
+    def revoke_flow_key(self) -> Dict[str, Any]:
+        """Revoke this site's Flow key. Returns ``{"revoked": <count>}``; 0 when there was none."""
+        endpoint, params = self._prepare_revoke_flow_key()
+        return self._request_post_form(endpoint, params, api_base=self.platform_api_base)
+
     def remove_user_mcp_server(self, user_id: str, server_name: str) -> Dict[str, Any]:
         """Remove an MCP server from a user."""
         endpoint, params = self._prepare_remove_user_mcp_server(user_id, server_name)
