@@ -115,6 +115,9 @@ class BaseAssistantRuntimeClient:
             ``{ar_url}/api/method/assistant_runtime_marketplace.api``. Pass a full
             URL or just a Frappe dotted module path (e.g.
             ``"assistant_runtime_marketplace.api"``).
+        platform_api_base: Override URL for FAC Cloud platform endpoints (the
+            site's own Flow key). Defaults to
+            ``{ar_url}/api/method/assistant_runtime_platform.api``.
         site_url: This installation's canonical URL (e.g. ``"https://mysite.example.com"``).
             When set, it is automatically injected into every signed payload so that
             AR's ``validate_tenant_signature`` can enforce origin binding (Phase 2).
@@ -132,9 +135,12 @@ class BaseAssistantRuntimeClient:
     DEFAULT_WORKFLOWS_API_MODULE = "assistant_runtime_workflows.api"
     DEFAULT_MARKETPLACE_API_MODULE = "assistant_runtime_marketplace.api"
     DEFAULT_VOICE_API_MODULE = "assistant_runtime.api.voice"
+    DEFAULT_PLATFORM_API_MODULE = "assistant_runtime_platform.api"
     DEFAULT_TIMEOUT = 30.0
     STREAM_CONNECT_TIMEOUT = 10.0
     STREAM_READ_TIMEOUT = 300.0  # 5 minutes for long responses
+    # AR answers a connected-app call within 480 s plus 15 s of grace.
+    CONNECTED_APP_CALL_TIMEOUT = 540.0
 
     def __init__(
         self,
@@ -149,6 +155,7 @@ class BaseAssistantRuntimeClient:
         marketplace_api_base: Optional[str] = None,
         voice_api_base: Optional[str] = None,
         site_url: Optional[str] = None,
+        platform_api_base: Optional[str] = None,
     ):
         # Validate required parameters
         if not tenant_id:
@@ -169,6 +176,7 @@ class BaseAssistantRuntimeClient:
         self.workflows_api_base = self._resolve_api_base(workflows_api_base, self.DEFAULT_WORKFLOWS_API_MODULE)
         self.marketplace_api_base = self._resolve_api_base(marketplace_api_base, self.DEFAULT_MARKETPLACE_API_MODULE)
         self.voice_api_base = self._resolve_api_base(voice_api_base, self.DEFAULT_VOICE_API_MODULE)
+        self.platform_api_base = self._resolve_api_base(platform_api_base, self.DEFAULT_PLATFORM_API_MODULE)
 
         # Billing availability state — None means unknown (not yet probed)
         self._billing_available: Optional[bool] = None
@@ -1657,6 +1665,57 @@ class BaseAssistantRuntimeClient:
         if refresh_token:
             params["refresh_token"] = refresh_token
         return "users.update_mcp_server_tokens", params
+
+    def _prepare_create_flow_key(self) -> tuple:
+        return "site_keys.create_site_key", {"tenant_id": self.tenant_id}
+
+    def _prepare_revoke_flow_key(self) -> tuple:
+        return "site_keys.revoke_site_keys", {"tenant_id": self.tenant_id}
+
+    def _prepare_list_connected_apps(self, user_id: str) -> tuple:
+        return "connected_apps.list_connected_apps", {"tenant_id": self.tenant_id, "user_id": user_id}
+
+    def _prepare_call_connected_app(
+        self, user_id: str, app: str, tool: str, arguments: Optional[Dict[str, Any]]
+    ) -> tuple:
+        return "connected_apps.call_connected_app", {
+            "tenant_id": self.tenant_id,
+            "user_id": user_id,
+            "app": app,
+            "tool": tool,
+            "arguments": arguments or {},
+        }
+
+    @staticmethod
+    def _connected_app_failure(error: Exception) -> Dict[str, Any]:
+        """What a connected-app method returns instead of raising.
+
+        AR that could not be reached, timed out or failed carries
+        ``_ar_unreachable``, as get_user_mcp_servers does. AR that answered
+        and refused carries its ``status_code`` and, when it set one, the
+        ``error_code`` (terms) or ``admission_code`` (seat, plan) as ``error_code``.
+        """
+        if not isinstance(error, ARError):
+            # aiohttp's whole-request timeout, which the async helpers let through.
+            return {"error": "Request to FAC Cloud timed out", "_ar_unreachable": True}
+        failure: Dict[str, Any] = {"error": error.message}
+        if isinstance(error, ARAuthenticationError):
+            failure["status_code"] = 401
+            return failure
+        status_code = getattr(error, "status_code", None)
+        if isinstance(error, ARAPIError) and status_code and status_code < 500:
+            failure["status_code"] = status_code
+            code = error.response_data.get("error_code") or error.response_data.get("admission_code")
+            if code:
+                failure["error_code"] = code
+            return failure
+        failure["_ar_unreachable"] = True
+        return failure
+
+    @classmethod
+    def _connected_app_error_result(cls, error: Exception) -> Dict[str, Any]:
+        failure = cls._connected_app_failure(error)
+        return {"status": "error", "content": [{"text": failure["error"]}], **failure}
 
     def _prepare_remove_user_mcp_server(self, user_id: str, server_name: str) -> tuple:
         return "users.remove_user_mcp_server", {
